@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Container,
   Typography,
@@ -19,6 +19,7 @@ import AddRecipeModal from "./components/AddRecipeModal";
 import RecipeDetails from "./components/RecipeDetails";
 import { Add, Favorite } from "@mui/icons-material";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
+import { loadRecipes, saveRecipes } from "./utils/recipeStorage";
 
 const theme = createTheme({
   palette: {
@@ -93,15 +94,21 @@ const initialRecipes: Recipe[] = [
 ];
 
 export default function App() {
-  const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
+  const [recipes, setRecipes] = useState<Recipe[]>(() =>
+    loadRecipes(initialRecipes)
+  );
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState("all");
 
+  useEffect(() => {
+    saveRecipes(recipes);
+  }, [recipes]);
+
   const handleAddRecipe = (newRecipe: Omit<Recipe, "id" | "isFavorite">) => {
-    setRecipes([
-      ...recipes,
+    setRecipes((currentRecipes) => [
+      ...currentRecipes,
       {
         ...newRecipe,
         id: Date.now().toString(),
@@ -111,8 +118,8 @@ export default function App() {
   };
 
   const handleToggleFavorite = (id: string) => {
-    setRecipes(
-      recipes.map((recipe) =>
+    setRecipes((currentRecipes) =>
+      currentRecipes.map((recipe) =>
         recipe.id === id
           ? { ...recipe, isFavorite: !recipe.isFavorite }
           : recipe
@@ -121,7 +128,9 @@ export default function App() {
   };
 
   const handleRemoveRecipe = (recipe: Recipe) => {
-    setRecipes(recipes.filter((r) => r.id !== recipe.id));
+    setRecipes((currentRecipes) =>
+      currentRecipes.filter((currentRecipe) => currentRecipe.id !== recipe.id)
+    );
   };
 
   const filteredRecipes = recipes
